@@ -1,12 +1,18 @@
 #!/bin/bash
 
+# Resolve the directory this script lives in, so config files are found
+# no matter where the repo is cloned or what user runs it.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 if [ -z "$1" ]; then
     echo "Usage: $0 <path_to_email.eml>"
     exit 1
 fi
 
 EML_FILE="$1"
-CONFIG_EMAILS="/home/kali/analysis/my_emails.txt"
+# Personal-email config: override with OSINT_EMAILS_CONFIG, else look next to the script, then in the current directory
+CONFIG_EMAILS="${OSINT_EMAILS_CONFIG:-$SCRIPT_DIR/my_emails.txt}"
+[ -f "$CONFIG_EMAILS" ] || CONFIG_EMAILS="${OSINT_EMAILS_CONFIG:-$PWD/my_emails.txt}"
 
 if [ ! -f "$EML_FILE" ]; then
     echo "[-] Error: File '$EML_FILE' not found."
@@ -19,7 +25,8 @@ if [ ! -f "$CONFIG_EMAILS" ]; then
 fi
 
 BASENAME=$(basename "$EML_FILE" .eml)
-REPORT_DIR="/home/kali/analysis/${BASENAME}_report"
+# Reports are created in the current working directory unless OSINT_REPORT_BASE is set
+REPORT_DIR="${OSINT_REPORT_BASE:-$PWD}/${BASENAME}_report"
 
 mkdir -p "$REPORT_DIR"
 echo "[+] Created workspace: $REPORT_DIR"
@@ -30,7 +37,8 @@ cp "$EML_FILE" "$REDACTED_FILE"
 
 while IFS= read -r email || [ -n "$email" ]; do
     [[ -z "$email" || "$email" =~ ^# ]] && continue
-    sed -i "s/${email}/[REDACTED]/Ig" "$REDACTED_FILE"
+    # sed -i.bak works on both GNU and BSD sed; the .bak copy is removed afterwards
+    sed -i.bak "s/${email}/[REDACTED]/Ig" "$REDACTED_FILE" && rm -f "${REDACTED_FILE}.bak"
 done < "$CONFIG_EMAILS"
 
 echo "[+] Redacted personal email addresses into: ${BASENAME}_redacted.eml"
@@ -59,4 +67,3 @@ grep -Ei '^(Received:|X-Originating-Ip:|Authentication-Results:|.*https?://)' "$
     sort -u > "$IPS_FILE"
 
 echo "[+] Extracted $(wc -l < "$IPS_FILE") unique public IPs to: target_ips.txt"
-

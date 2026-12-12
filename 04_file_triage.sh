@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# Resolve the directory this script lives in, so the clamd config is found
+# no matter where the repo is cloned or what user runs it.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 if [ -z "$1" ]; then
     echo "Usage: $0 <path_to_report_directory>"
     exit 1
@@ -15,7 +19,8 @@ fi
 
 TRIAGE_REPORT="$REPORT_DIR/file_triage_report.txt"
 ATTACH_DIR="$REPORT_DIR/attachments"
-REMOTE_CLAM_CONF="/home/kali/analysis/clamd_remote.conf"
+# clamd config: override with OSINT_CLAMD_CONF, else use the copy in the script's directory
+REMOTE_CLAM_CONF="${OSINT_CLAMD_CONF:-$SCRIPT_DIR/clamd_remote.conf}"
 
 echo "[+] Starting file & attachment triage in $REPORT_DIR..."
 

@@ -1,9 +1,10 @@
 #!/bin/bash
 
+# Mount the current working directory instead of a hard-coded host path,
+# so this works from any machine and any user account.
 docker run -it --rm \
   --name kali-email-osint \
   --network bridge \
   -w /home/kali/analysis \
-  -v /home/parker/docker/phish_analysis:/home/kali/analysis \
+  -v "$PWD:/home/kali/analysis" \
   kali-osint-ready:latest /bin/bash
-
